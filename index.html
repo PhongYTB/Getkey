@@ -13,7 +13,7 @@ body {
 }
 #container {
     background: rgba(0,0,0,0.7); padding:30px; border-radius:20px;
-    text-align:center; width:300px;
+    text-align:center; width:320px;
 }
 button {
     margin:10px; padding:10px 20px; border:none; border-radius:10px;
@@ -72,12 +72,14 @@ function showKey(key){
 
 // Khi hoàn thành nhiệm vụ
 document.getElementById('complete').onclick = function(){
-    let id = Math.random().toString(36).substring(2,10); // tạo ID nhánh
+    // ID ngầu 16 ký tự
+    let id = Math.random().toString(36).substring(2,10)+Math.random().toString(36).substring(2,10);
     let key = generateKey(id);
     let expire = new Date();
     expire.setHours(expire.getHours()+24);
     localStorage.setItem("myKey", key);
     localStorage.setItem("keyExpire", expire.toISOString());
+    localStorage.setItem("myID", id);
     window.location.href = window.location.pathname+"?id="+id;
 }
 
@@ -89,6 +91,7 @@ if(idFromURL){
     if(!keyExpire || new Date(keyExpire)<now){
         localStorage.removeItem("myKey");
         localStorage.removeItem("keyExpire");
+        localStorage.removeItem("myID");
     }
     let myKey = localStorage.getItem("myKey");
     if(!myKey){
@@ -97,6 +100,7 @@ if(idFromURL){
         expire.setHours(expire.getHours()+24);
         localStorage.setItem("myKey", myKey);
         localStorage.setItem("keyExpire", expire.toISOString());
+        localStorage.setItem("myID", idFromURL);
     }
     showKey(myKey);
 }

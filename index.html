@@ -12,15 +12,15 @@ body {
     color:#fff;
 }
 #container {
-    background: rgba(0,0,0,0.6); padding:30px; border-radius:20px;
+    background: rgba(0,0,0,0.7); padding:30px; border-radius:20px;
     text-align:center; width:300px;
 }
 button {
     margin:10px; padding:10px 20px; border:none; border-radius:10px;
     font-size:16px; cursor:pointer; transition:0.3s;
 }
-#generate {background: linear-gradient(45deg,#ff416c,#ff4b2b);}
-#generate:hover {transform:scale(1.05);}
+#complete {background: linear-gradient(45deg,#34e89e,#0f3443);}
+#complete:hover {transform:scale(1.05);}
 #copy {background: linear-gradient(45deg,#1fa2ff,#12d8fa);}
 #copy:hover {transform:scale(1.05);}
 #keyDisplay {margin-top:20px; padding:15px; background: rgba(255,255,255,0.1); border-radius:10px; word-break:break-word;}
@@ -28,13 +28,19 @@ button {
 </head>
 <body>
 <div id="container">
-<h2>Phong Key System</h2>
-<button id="generate">Tạo Key</button>
+<h2>Hoàn thành nhiệm vụ để tạo key</h2>
+<button id="complete">Hoàn thành</button>
 <button id="copy" style="display:none">Sao chép Key</button>
 <p id="keyDisplay"></p>
 </div>
 <script>
-// Hash 16 ký tự (dễ Lua khớp)
+// Lấy ID từ URL
+function getID(){
+    let params = new URLSearchParams(window.location.search);
+    return params.get("id") || null;
+}
+
+// Hash 16 ký tự
 function hash16(str){
     let hash=0;
     for(let i=0;i<str.length;i++){
@@ -43,53 +49,60 @@ function hash16(str){
     return ("00000000"+hash.toString(16)).slice(-16);
 }
 
-// Tạo deviceID giả lập
+// DeviceID
 let deviceID = localStorage.getItem("deviceID");
 if(!deviceID){
     deviceID = "dev"+Math.floor(Math.random()*1e8);
     localStorage.setItem("deviceID", deviceID);
 }
 
-// Sinh key dựa trên device + date
-function generateKey(){
+// Sinh key dựa trên device + ID + date
+function generateKey(id){
     let today = new Date();
     let dateStr = today.getFullYear()+"-"+(today.getMonth()+1)+"-"+today.getDate();
-    let raw = deviceID+"-"+dateStr;
+    let raw = deviceID+"-"+dateStr+"-"+id;
     return hash16(raw);
 }
 
-// Kiểm tra key 24h
-let keyExpire = localStorage.getItem("keyExpire");
-let now = new Date();
-if(!keyExpire || new Date(keyExpire)<now){
-    localStorage.removeItem("myKey");
-    localStorage.removeItem("keyExpire");
+// Hiển thị key
+function showKey(key){
+    document.getElementById('keyDisplay').innerText = `Key của bạn:\n${key}\nHết hạn: ${new Date(localStorage.getItem("keyExpire")).toLocaleString()}`;
+    document.getElementById('copy').style.display="inline-block";
 }
 
-// Gán key nếu chưa có
-if(!localStorage.getItem("myKey")){
-    let key = generateKey();
+// Khi hoàn thành nhiệm vụ
+document.getElementById('complete').onclick = function(){
+    let id = Math.random().toString(36).substring(2,10); // tạo ID nhánh
+    let key = generateKey(id);
     let expire = new Date();
     expire.setHours(expire.getHours()+24);
     localStorage.setItem("myKey", key);
     localStorage.setItem("keyExpire", expire.toISOString());
+    window.location.href = window.location.pathname+"?id="+id;
 }
 
-// Hiển thị key
-let display = document.getElementById("keyDisplay");
-let myKey = localStorage.getItem("myKey");
-display.innerText = "Key của bạn:\n"+myKey+"\nHết hạn: "+new Date(localStorage.getItem("keyExpire")).toLocaleString();
-document.getElementById("copy").style.display="inline-block";
-
-// Nút tạo lại key
-document.getElementById("generate").onclick = function(){
-    localStorage.removeItem("myKey");
-    localStorage.removeItem("keyExpire");
-    location.reload();
+// Nếu vào trang đã có ID
+let idFromURL = getID();
+if(idFromURL){
+    let keyExpire = localStorage.getItem("keyExpire");
+    let now = new Date();
+    if(!keyExpire || new Date(keyExpire)<now){
+        localStorage.removeItem("myKey");
+        localStorage.removeItem("keyExpire");
+    }
+    let myKey = localStorage.getItem("myKey");
+    if(!myKey){
+        myKey = generateKey(idFromURL);
+        let expire = new Date();
+        expire.setHours(expire.getHours()+24);
+        localStorage.setItem("myKey", myKey);
+        localStorage.setItem("keyExpire", expire.toISOString());
+    }
+    showKey(myKey);
 }
 
-// Nút copy
-document.getElementById("copy").onclick=function(){
+// Nút copy key
+document.getElementById('copy').onclick=function(){
     navigator.clipboard.writeText(localStorage.getItem("myKey"));
     alert("Key đã sao chép!");
 }

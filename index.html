@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Phong Key System</title>
+<style>
+body {
+    margin:0; height:100vh;
+    display:flex; justify-content:center; align-items:center;
+    font-family:Arial,sans-serif;
+    background:linear-gradient(135deg,#1e3c72,#2a5298);
+    color:#fff;
+}
+#container {
+    background: rgba(0,0,0,0.6); padding:30px; border-radius:20px;
+    text-align:center; width:300px;
+}
+button {
+    margin:10px; padding:10px 20px; border:none; border-radius:10px;
+    font-size:16px; cursor:pointer; transition:0.3s;
+}
+#generate {background: linear-gradient(45deg,#ff416c,#ff4b2b);}
+#generate:hover {transform:scale(1.05);}
+#copy {background: linear-gradient(45deg,#1fa2ff,#12d8fa);}
+#copy:hover {transform:scale(1.05);}
+#keyDisplay {margin-top:20px; padding:15px; background: rgba(255,255,255,0.1); border-radius:10px; word-break:break-word;}
+</style>
+</head>
+<body>
+<div id="container">
+<h2>Phong Key System</h2>
+<button id="generate">Tạo Key</button>
+<button id="copy" style="display:none">Sao chép Key</button>
+<p id="keyDisplay"></p>
+</div>
+<script>
+// Hash 16 ký tự (dễ Lua khớp)
+function hash16(str){
+    let hash=0;
+    for(let i=0;i<str.length;i++){
+        hash=((hash<<5)-hash+str.charCodeAt(i))>>>0;
+    }
+    return ("00000000"+hash.toString(16)).slice(-16);
+}
+
+// Tạo deviceID giả lập
+let deviceID = localStorage.getItem("deviceID");
+if(!deviceID){
+    deviceID = "dev"+Math.floor(Math.random()*1e8);
+    localStorage.setItem("deviceID", deviceID);
+}
+
+// Sinh key dựa trên device + date
+function generateKey(){
+    let today = new Date();
+    let dateStr = today.getFullYear()+"-"+(today.getMonth()+1)+"-"+today.getDate();
+    let raw = deviceID+"-"+dateStr;
+    return hash16(raw);
+}
+
+// Kiểm tra key 24h
+let keyExpire = localStorage.getItem("keyExpire");
+let now = new Date();
+if(!keyExpire || new Date(keyExpire)<now){
+    localStorage.removeItem("myKey");
+    localStorage.removeItem("keyExpire");
+}
+
+// Gán key nếu chưa có
+if(!localStorage.getItem("myKey")){
+    let key = generateKey();
+    let expire = new Date();
+    expire.setHours(expire.getHours()+24);
+    localStorage.setItem("myKey", key);
+    localStorage.setItem("keyExpire", expire.toISOString());
+}
+
+// Hiển thị key
+let display = document.getElementById("keyDisplay");
+let myKey = localStorage.getItem("myKey");
+display.innerText = "Key của bạn:\n"+myKey+"\nHết hạn: "+new Date(localStorage.getItem("keyExpire")).toLocaleString();
+document.getElementById("copy").style.display="inline-block";
+
+// Nút tạo lại key
+document.getElementById("generate").onclick = function(){
+    localStorage.removeItem("myKey");
+    localStorage.removeItem("keyExpire");
+    location.reload();
+}
+
+// Nút copy
+document.getElementById("copy").onclick=function(){
+    navigator.clipboard.writeText(localStorage.getItem("myKey"));
+    alert("Key đã sao chép!");
+}
+</script>
+</body>
+</html>

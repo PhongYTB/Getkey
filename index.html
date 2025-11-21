@@ -1,115 +1,107 @@
-<!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8">
-<title>Phong Key System</title>
+<meta charset="UTF8">
+<title>Brainrot Server</title>
 <style>
-body {
-    margin:0; height:100vh;
-    display:flex; justify-content:center; align-items:center;
-    font-family:Arial,sans-serif;
-    background:linear-gradient(135deg,#1e3c72,#2a5298);
-    color:#fff;
-}
-#container {
-    background: rgba(0,0,0,0.7); padding:30px; border-radius:20px;
-    text-align:center; width:320px;
-}
-button {
-    margin:10px; padding:10px 20px; border:none; border-radius:10px;
-    font-size:16px; cursor:pointer; transition:0.3s;
-}
-#complete {background: linear-gradient(45deg,#34e89e,#0f3443);}
-#complete:hover {transform:scale(1.05);}
-#copy {background: linear-gradient(45deg,#1fa2ff,#12d8fa);}
-#copy:hover {transform:scale(1.05);}
-#keyDisplay {margin-top:20px; padding:15px; background: rgba(255,255,255,0.1); border-radius:10px; word-break:break-word;}
+body {fontfamily:Arial;margin:0;padding:20px;background:#f2f2f2}
+.box {background:white;padding:15px;margin:10px;borderRadius:12px;boxshadow:0 0 10px rgba(0,0,0,0.1)}
+.title {fontweight:bold;fontsize:20px;marginbottom:10px}
+.item {marginbottom:6px}
+.btn {padding:8px 12px;background:#0066ff;color:white;border:none;borderRadius:8px;cursor:pointer}
+.reset {marginbottom:20px}
 </style>
 </head>
+
 <body>
-<div id="container">
-<h2>Hoàn thành nhiệm vụ để tạo key</h2>
-<button id="complete">Hoàn thành</button>
-<button id="copy" style="display:none">Sao chép Key</button>
-<p id="keyDisplay"></p>
-</div>
+
+<button class="btn reset" onclick="resetAll()">Reset</button>
+<div id="player"></div>
+
+<div id="wrap"></div>
+
 <script>
-// Lấy ID từ URL
-function getID(){
-    let params = new URLSearchParams(window.location.search);
-    return params.get("id") || null;
+const data = {
+o1:[
+"🚴‍♀️ Mieteteira Bicicleteira 156M",
+"📋 Job Job Job Sahur 9.8M",
+"🪳 La Cucaracha 9M",
+"🎶 Las Tralaleritas 5.5M",
+"🐐 Blackhole Goat 4.4M",
+"🛥️ Boatito Auratito 4.4M",
+"🦈 Los Tralaleritos 4.2M",
+"🚴 Chicleteirina Bicicleteirina 4M",
+"🪳 La Cucaracha YinYang 3.5M",
+"🦍 Jackorilla 2.6M",
+"🛜 Pot Hotspot 2.5M",
+"🐵 1x1x1x1 1.1M"
+],
+
+o2:[
+"🎃🐴 Headless Horseman 453M",
+"🕵️ La Secret Combinasion 344M",
+"🏠👻 La Casa Boo 319M",
+"🐉 Dragon Cannelloni 302M",
+"👬 Los Bros 282M",
+"🧂 Garama and Madundung 203M",
+"🍔🍟 Burguro And Fryuro 134M",
+"💪 La Grande Combinasion 114M",
+"🦴 La Extinct Grande 82M",
+"💸 Money Money Puggy 58M"
+],
+
+o3:[
+"🐵 Los 67 90M",
+"🧂 Garama and Madundung 50M",
+"🕷️ Sammyni Spyderini 975K",
+"✈️ Vulturino Skeletono 500K",
+"🧟 Zombie Tralala 500K",
+"🐵 Los Orcalitos God 4.7M",
+"🐵 Pakrahmatmamat 215K",
+"🐵 Cocofanto Elefanto 148K",
+"🐵 Lirilì Larilà 30"
+],
+
+o4:[
+"🐵 Los Mobilis 165M",
+"🛜 Pot Hotspot 12.5M",
+"🪳 La Cucaracha Gold 7.7M",
+"🐵 Los Orcalitos God 1.4M",
+"🐵 Odin Din Din Dun 93K"
+]
 }
 
-// Hash 16 ký tự
-function hash16(str){
-    let hash=0;
-    for(let i=0;i<str.length;i++){
-        hash=((hash<<5)-hash+str.charCodeAt(i))>>>0;
-    }
-    return ("00000000"+hash.toString(16)).slice(-16);
+function pick(list){return list[Math.floor(Math.random()*list.length)]}
+
+function makeBox(title, list){
+return `
+<div class='box'>
+<div class='title'>${title}</div>
+<div class='item'>${pick(list)}</div>
+<button class='btn' onclick='joinNow()'>Join here</button>
+</div>
+`
 }
 
-// DeviceID
-let deviceID = localStorage.getItem("deviceID");
-if(!deviceID){
-    deviceID = "dev"+Math.floor(Math.random()*1e8);
-    localStorage.setItem("deviceID", deviceID);
+function joinNow(){
+let id = Math.random().toString(36).substring(2,12)
+let link = "https://www.roblox.com/share?code=903d7286a67f4f46be51ba2bf629f78a&type=Server"
+window.location.href = link
 }
 
-// Sinh key dựa trên device + ID + date
-function generateKey(id){
-    let today = new Date();
-    let dateStr = today.getFullYear()+"-"+(today.getMonth()+1)+"-"+today.getDate();
-    let raw = deviceID+"-"+dateStr+"-"+id;
-    return hash16(raw);
+function resetAll(){
+let html = ""
+html += makeBox("Ô 1", data.o1)
+html += makeBox("Ô 2", data.o2)
+html += makeBox("Ô 3", data.o3)
+html += makeBox("Ô 4", data.o4)
+document.getElementById("wrap").innerHTML = html
+
+let p = Math.random()<0.5?"Player 1/8":"Player 2/8"
+document.getElementById("player").innerHTML = p
 }
 
-// Hiển thị key
-function showKey(key){
-    document.getElementById('keyDisplay').innerText = `Key của bạn:\n${key}\nHết hạn: ${new Date(localStorage.getItem("keyExpire")).toLocaleString()}`;
-    document.getElementById('copy').style.display="inline-block";
-}
-
-// Khi hoàn thành nhiệm vụ
-document.getElementById('complete').onclick = function(){
-    // ID ngầu 16 ký tự
-    let id = Math.random().toString(36).substring(2,10)+Math.random().toString(36).substring(2,10);
-    let key = generateKey(id);
-    let expire = new Date();
-    expire.setHours(expire.getHours()+24);
-    localStorage.setItem("myKey", key);
-    localStorage.setItem("keyExpire", expire.toISOString());
-    localStorage.setItem("myID", id);
-    window.location.href = window.location.pathname+"?id="+id;
-}
-
-// Nếu vào trang đã có ID
-let idFromURL = getID();
-if(idFromURL){
-    let keyExpire = localStorage.getItem("keyExpire");
-    let now = new Date();
-    if(!keyExpire || new Date(keyExpire)<now){
-        localStorage.removeItem("myKey");
-        localStorage.removeItem("keyExpire");
-        localStorage.removeItem("myID");
-    }
-    let myKey = localStorage.getItem("myKey");
-    if(!myKey){
-        myKey = generateKey(idFromURL);
-        let expire = new Date();
-        expire.setHours(expire.getHours()+24);
-        localStorage.setItem("myKey", myKey);
-        localStorage.setItem("keyExpire", expire.toISOString());
-        localStorage.setItem("myID", idFromURL);
-    }
-    showKey(myKey);
-}
-
-// Nút copy key
-document.getElementById('copy').onclick=function(){
-    navigator.clipboard.writeText(localStorage.getItem("myKey"));
-    alert("Key đã sao chép!");
-}
+resetAll()
 </script>
+
 </body>
 </html>
